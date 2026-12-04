@@ -1,5 +1,9 @@
+import path from 'path';
+import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
-dotenv.config();
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 import http from 'http';
 import express from 'express';
@@ -13,12 +17,15 @@ import swaggerUi from 'swagger-ui-express';
 import { connectDB } from './config/db.js';
 import { swaggerSpec } from './config/swagger.js';
 import authRoutes from './routes/authRoutes.js';
+import oauthRoutes from './routes/oauthRoutes.js';
 import snippetRoutes from './routes/snippetRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
 import activityRoutes from './routes/activityRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import { setupCollabSocket } from './sockets/collabSocket.js';
 import { setActivityIO } from './services/activityService.js';
+import passport from 'passport';
+import { initPassport } from './config/passport.js';
 
 const app = express();
 const server = http.createServer(app);
@@ -30,6 +37,10 @@ app.use(cors({ origin: CLIENT_URL, credentials: true }));
 app.use(cookieParser());
 app.use(express.json({ limit: '2mb' }));
 
+// Register passport strategies NOW — dotenv.config() has already run above
+initPassport();
+app.use(passport.initialize());
+
 // Rate limiting
 app.use('/api', rateLimit({ windowMs: 60 * 1000, max: 150 }));
 
@@ -39,6 +50,7 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 // Routes
 app.get('/health', (req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
 app.use('/api/auth', authRoutes);
+app.use('/api/auth', oauthRoutes);
 app.use('/api/snippets', snippetRoutes);
 app.use('/api/snippets', commentRoutes);
 app.use('/api/activities', activityRoutes);

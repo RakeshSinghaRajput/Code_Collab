@@ -1,0 +1,36 @@
+
+# Frontend environment files
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Backend environment files
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# All nested environment files
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies
+**/node_modules/
+
+# Build folders
+**/dist/
+**/build/
+
+# Logs
+**/*.log
+
+# Sensitive credentials
+**/credentials.json
+**/client_secret*.json
+**/service-account.json
+**/*.pem
+**/*.key
+
+# System files
+.DS_Store
+Thumbs.db

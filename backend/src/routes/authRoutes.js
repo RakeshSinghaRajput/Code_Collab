@@ -87,6 +87,13 @@ router.post('/login', validate(loginSchema), async (req, res) => {
     const user = await User.findOne({ email: email.toLowerCase() });
     if (!user) return res.status(401).json({ message: 'Invalid email or password' });
 
+    // OAuth users have no password hash — cannot login with email/password
+    if (!user.passwordHash) {
+      return res.status(401).json({
+        message: `This account uses ${user.provider} sign-in. Please use the OAuth button to log in.`,
+      });
+    }
+
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) return res.status(401).json({ message: 'Invalid email or password' });
 
