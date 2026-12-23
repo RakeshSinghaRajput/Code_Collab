@@ -2,6 +2,17 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { authApi } from '../lib/api';
 
+function extractErrorMessage(err, fallback) {
+  if (!err?.response) {
+    return 'Cannot connect to the server. Make sure the backend is running on port 5000.';
+  }
+  const data = err.response.data;
+  if (Array.isArray(data?.errors) && data.errors.length > 0) {
+    return data.errors.map((e) => e.message).join(' ');
+  }
+  return data?.message || fallback;
+}
+
 export const useAuthStore = create(
   persist(
     (set, get) => ({
@@ -16,30 +27,36 @@ export const useAuthStore = create(
       login: async (email, password) => {
         set({ isLoading: true });
         try {
-          const data = await authApi.login({ email, password });
+          const data = await authApi.login({ email: email.trim(), password });
           set({ user: data.user, accessToken: data.accessToken, isAuthenticated: true, isLoading: false });
           return { success: true };
         } catch (err) {
           set({ isLoading: false });
-          return { success: false, error: err.response?.data?.message || 'Login failed' };
+          return { success: false, error: extractErrorMessage(err, 'Login failed') };
         }
       },
 
       register: async (payload) => {
         set({ isLoading: true });
         try {
-          const data = await authApi.register(payload);
+          const cleaned = {
+            ...payload,
+            name: payload.name?.trim(),
+            username: payload.username?.trim(),
+            email: payload.email?.trim(),
+          };
+          const data = await authApi.register(cleaned);
           set({ user: data.user, accessToken: data.accessToken, isAuthenticated: true, isLoading: false });
           return { success: true };
         } catch (err) {
           set({ isLoading: false });
-          return { success: false, error: err.response?.data?.message || 'Registration failed' };
+          return { success: false, error: extractErrorMessage(err, 'Registration failed') };
         }
       },
 
       logout: async () => {
         try { await authApi.logout(); } catch {}
-        set({ user: null, accessToken: null, isAuthenticated: false });
+        set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false });
       },
 
       fetchMe: async () => {
@@ -52,6 +69,19 @@ export const useAuthStore = create(
         }
       },
     }),
-    { name: 'codecollab-auth' }
+    {
+      name: 'codecollab-auth',
+      // Never persist transient isLoading state so buttons cannot get stuck disabled
+      partialize: (state) => ({
+        user: state.user,
+        accessToken: state.accessToken,
+        isAuthenticated: state.isAuthenticated,
+      }),
+      merge: (persistedState, currentState) => ({
+        ...currentState,
+        ...(persistedState || {}),
+        isLoading: false,
+      }),
+    }
   )
 );

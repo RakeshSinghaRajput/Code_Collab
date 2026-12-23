@@ -31,9 +31,13 @@ const app = express();
 const server = http.createServer(app);
 
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:3000';
+const ALLOWED_ORIGINS =
+  process.env.NODE_ENV === 'production'
+    ? [CLIENT_URL]
+    : Array.from(new Set([CLIENT_URL, 'http://localhost:3000', 'http://127.0.0.1:3000']));
 
 app.use(helmet({ crossOriginEmbedderPolicy: false }));
-app.use(cors({ origin: CLIENT_URL, credentials: true }));
+app.use(cors({ origin: ALLOWED_ORIGINS, credentials: true }));
 app.use(cookieParser());
 app.use(express.json({ limit: '2mb' }));
 
@@ -58,7 +62,7 @@ app.use('/api/notifications', notificationRoutes);
 
 // Socket.IO
 const io = new Server(server, {
-  cors: { origin: CLIENT_URL, credentials: true },
+  cors: { origin: ALLOWED_ORIGINS, credentials: true },
 });
 setupCollabSocket(io);
 setActivityIO(io);

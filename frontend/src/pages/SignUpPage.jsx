@@ -90,12 +90,13 @@ export default function SignUpPage() {
             <div>
               <label className="text-xs text-gray-400 mb-1 block">Full Name</label>
               <input className="input w-full" placeholder="Jane Doe" value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+                onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} />
             </div>
             <div>
               <label className="text-xs text-gray-400 mb-1 block">Username</label>
-              <input className="input w-full" placeholder="janedoe" value={form.username}
-                onChange={(e) => setForm({ ...form, username: e.target.value })} required />
+              <input className="input w-full" placeholder="janedoe (letters, numbers, _)" value={form.username}
+                onChange={(e) => setForm({ ...form, username: e.target.value })} required minLength={2}
+                pattern="[a-zA-Z0-9_]+" title="Only letters, numbers, and underscores are allowed" />
             </div>
             <div>
               <label className="text-xs text-gray-400 mb-1 block">Email</label>

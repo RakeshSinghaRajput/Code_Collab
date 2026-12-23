@@ -10,15 +10,20 @@ import { validate } from '../middleware/validate.js';
 const router = Router();
 
 const registerSchema = z.object({
-  name: z.string().min(2).max(80),
-  username: z.string().min(2).max(40).regex(/^[a-zA-Z0-9_]+$/, 'Username must be alphanumeric or underscore'),
-  email: z.string().email(),
-  password: z.string().min(6),
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(80),
+  username: z
+    .string()
+    .trim()
+    .min(2, 'Username must be at least 2 characters')
+    .max(40)
+    .regex(/^[a-zA-Z0-9_]+$/, 'Username must contain only letters, numbers, or underscores'),
+  email: z.string().trim().email('Please enter a valid email address'),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
 const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1),
+  email: z.string().trim().email('Please enter a valid email address'),
+  password: z.string().min(1, 'Password is required'),
 });
 
 const updateProfileSchema = z.object({
